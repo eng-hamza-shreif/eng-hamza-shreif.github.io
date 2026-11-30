@@ -2,7 +2,7 @@
 var C = 'hz-v3';
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (e) {
-  e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== C; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); }));
+  e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== C && k !== 'hz-media'; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); }));
 });
 self.addEventListener('fetch', function (e) {
   var r = e.request;
@@ -10,6 +10,21 @@ self.addEventListener('fetch', function (e) {
   var u = new URL(r.url);
   if (u.origin !== location.origin) return;
   if (/version\.json$/.test(u.pathname) || /sw\.js$/.test(u.pathname)) return;
+  if (/\.(mp4|webm)$/.test(u.pathname)) {
+    e.respondWith(caches.open('hz-media').then(function (mc) {
+      return mc.match(u.href).then(function (m) {
+        if (!m) return fetch(r);
+        return m.blob().then(function (b) {
+          var rg = /bytes=(\d*)-(\d*)/.exec(r.headers.get('range') || '');
+          var ty = m.headers.get('content-type') || 'video/mp4';
+          if (!rg) return new Response(b, { status: 200, headers: { 'Content-Type': ty, 'Content-Length': String(b.size), 'Accept-Ranges': 'bytes' } });
+          var st = rg[1] ? parseInt(rg[1], 10) : 0, en = rg[2] ? Math.min(parseInt(rg[2], 10), b.size - 1) : b.size - 1;
+          return new Response(b.slice(st, en + 1), { status: 206, headers: { 'Content-Type': ty, 'Content-Range': 'bytes ' + st + '-' + en + '/' + b.size, 'Content-Length': String(en - st + 1), 'Accept-Ranges': 'bytes' } });
+        });
+      });
+    }));
+    return;
+  }
   if (/\/assets\//.test(u.pathname)) {
     e.respondWith(caches.open(C).then(function (c) {
       return c.match(r).then(function (m) {
