@@ -63,9 +63,31 @@
     var k = document.createElement('button'); k.id = 'hz-rb'; k.textContent = 'حاول تاني';
     k.onclick = function () { location.reload(); }; d.appendChild(k);
   }
+  // 1b) Self-heal: a stale service worker can serve an old page that points at a file the new deploy removed.
+  // Unregister the workers, drop the caches and reload once. The guard stops any reload loop.
+  var HEAL = 'hz-heal';
+  function heal(why) {
+    try { if (sessionStorage.getItem(HEAL)) return false; sessionStorage.setItem(HEAL, String(Date.now())); } catch (e) { return false; }
+    errors.push('heal ' + String(why).slice(0, 80));
+    note('بنحدّث نسخة الموقع...');
+    var done = false;
+    function go() { if (done) return; done = true; location.reload(); }
+    setTimeout(go, 3000);
+    try {
+      var jobs = [];
+      if ('serviceWorker' in navigator) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }).catch(function () { return 0; }));
+      if (window.caches && caches.keys) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }).catch(function () { return 0; }));
+      Promise.all(jobs).then(function () { setTimeout(go, 200); }).catch(go);
+    } catch (e) { go(); }
+    return true;
+  }
+  // A healthy boot clears the guard so the next deploy can heal again.
+  setTimeout(function () { if (!loading()) { try { sessionStorage.removeItem(HEAL); } catch (e) {} } }, 6000);
   function fail(msg) {
     errors.push(String(msg).slice(0, 180));
     if (!blank()) return;
+    var asset = /load-fail/.test(String(msg)) || /assets\//.test(String(msg));
+    if (asset && heal(msg)) { diag(); return; }
     note('حصلت مشكلة في التحميل. ابعت الكود اللي تحت لحمزة.');
     addButton(); diag();
   }
@@ -96,7 +118,7 @@
   if (m0) m0.addEventListener('error', function () { retryScript(); });
   if (!('noModule' in HTMLScriptElement.prototype)) { note('المتصفح قديم ومش بيشغّل الموقع. حدّث Chrome أو افتحه من متصفح تاني.'); addButton(); }
   setTimeout(function () { if (loading()) { note('لسه بيحمّل... النت بطيء شوية. متقفلش الصفحة.'); ensureBox(); diag(); } }, 15000);
-  setTimeout(function () { if (loading()) { note('لسه مفتحش. لو ده طول، ابعت الكود اللي تحت لحمزة.'); addButton(); diag(); } }, 40000);
+  setTimeout(function () { if (loading()) { if (!heal('timeout')) { note('لسه مفتحش. لو ده طول، ابعت الكود اللي تحت لحمزة.'); addButton(); } diag(); } }, 40000);
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js').catch(function () {}); });
   }
