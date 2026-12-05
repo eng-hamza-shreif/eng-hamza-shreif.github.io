@@ -1,4 +1,14 @@
 (function () {
+  // Biology unit 8 (geology lessons) was removed from the biology subject; its old addresses go to the geology subject.
+  try {
+    var m = /^#\/biology\/u8(?:\/l([1-4]))?(?:\/[^?]*)?$/.exec(location.hash || '');
+    if (m) {
+      var u = { '1': '1', '2': '2', '3': '3', '4': '3' }[m[1]] || '';
+      location.replace(location.pathname + location.search + '#/geology' + (u ? '/u' + u : ''));
+    }
+  } catch (e) {}
+})();
+(function () {
   // Biology chapter-2 fix: the endocrine lesson moved to u4/l1; its old address redirects there.
   try {
     var m = /^#\/biology\/u4\/l3(\/(?:q|t|t5|a))?\/?$/.exec(location.hash || '');
