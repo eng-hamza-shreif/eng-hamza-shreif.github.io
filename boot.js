@@ -1,4 +1,11 @@
 (function () {
+  // Biology chapter-2 fix: the endocrine lesson moved to u4/l1; its old address redirects there.
+  try {
+    var m = /^#\/biology\/u4\/l3(\/(?:q|t|t5|a))?\/?$/.exec(location.hash || '');
+    if (m) { location.replace(location.pathname + location.search + '#/biology/u4/l1' + (m[1] || '')); return; }
+  } catch (e) {}
+})();
+(function () {
   // 0) Never run inside someone else's frame (clickjacking). The YouTube players are our own children and are not affected.
   try { if (window.top !== window.self) { document.documentElement.style.display = 'none'; window.top.location.href = window.self.location.href; } } catch (e) { document.documentElement.style.display = 'none'; }
   // 1) Storage that throws (blocked cookies / private modes) must not kill the app.
