@@ -37,10 +37,9 @@
     var existing=document.getElementById(ID);
     if(!routeOk()){if(existing)existing.remove();return}
     style();
+    if(existing&&document.body.contains(existing))return;
     var a=anchor();
-    if(!a){if(existing)existing.remove();return}
-    if(existing&&existing.parentElement===a.parentElement&&existing.nextElementSibling===a)return;
-    if(existing)existing.remove();
+    if(!a)return;
     a.parentElement.insertBefore(make(),a);
   }
   window.addEventListener('hashchange',function(){setTimeout(tick,350)});
