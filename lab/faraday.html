@@ -1,9 +1,17 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>معمل علمنا: تجربة فاراداي</title>
+<script>
+(function(){try{
+  var v=localStorage.getItem('hz-theme');
+  if(v!=='light'&&v!=='auto')v='dark';
+  var d=(v==='dark')||(v==='auto'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.setAttribute('data-theme',d?'dark':'light');
+}catch(e){document.documentElement.setAttribute('data-theme','dark')}})();
+</script>
 <style>/* ../skills/platform/files/render/styles.css */
 @font-face {
   font-family: "Aime";
@@ -4441,6 +4449,19 @@ body {
 .flab-magnet:focus:not(:focus-visible) {
   outline: none;
 }
+
+html[data-theme="dark"]{--ds-background-1:#0a1322;--ds-background-2:#0a1322;--ds-background-3:#0f1c36;--ds-foreground-1:#eaf0ff;--ds-foreground-2:#a9b8d6;--ds-foreground-3:#8fa1c4;--ds-foreground-4:#7486a8;--ds-foreground-5:#5f708f;--ds-hairline:rgba(255,255,255,.14);--ds-muted:#12224a;--ds-control:#12224a;--ds-hover:rgba(255,255,255,.07)}
+html[data-theme="dark"] body{background:#0a1322;color:#eaf0ff}
+html[data-theme="dark"] .flab-stage{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.14)}
+html[data-theme="dark"] .flab-readout{border-color:rgba(255,255,255,.14)}
+html[data-theme="dark"] .flab-stage svg [stroke="#9aa3ad"]{stroke:#6f82a6}
+html[data-theme="dark"] .flab-stage svg [stroke="#3f4a56"]{stroke:#c9d6f2}
+html[data-theme="dark"] .flab-stage svg text[fill="#3f4a56"]{fill:#c9d6f2}
+html[data-theme="dark"] .flab-stage svg text[fill="#9aa3ad"]{fill:#6f82a6}
+html[data-theme="dark"] .flab-stage svg [fill="#3f4a56"]{fill:#c9d6f2}
+.flab-page{max-width:760px;margin-inline:auto}
+.flab-stage{max-width:560px;margin-inline:auto}
+@media (min-width:900px){.flab-lead{max-width:60ch}}
 </style>
 </head>
 <body>
