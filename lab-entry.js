@@ -16,6 +16,12 @@
     return card;
   }
   function anchor(){
+    var fr=document.querySelectorAll('iframe[src*=youtube]');
+    for(var k=0;k<fr.length;k++){
+      var b=fr[k],u=0;
+      while(b&&b.parentElement&&u<2&&b.parentElement.id!=='root'){b=b.parentElement;u++}
+      if(b&&b.parentElement&&b.parentElement.id!=='root')return b;
+    }
     var nodes=document.querySelectorAll('div,section,button,a,span');
     var p=null,best=1e9;
     for(var i=0;i<nodes.length;i++){
