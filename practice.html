@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>علمنا: تدريب على أضعف نقطة</title>
+<script>
+(function(){try{
+  var v=localStorage.getItem('hz-theme');
+  if(v!=='light'&&v!=='auto')v='dark';
+  var d=(v==='dark')||(v==='auto'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.setAttribute('data-theme',d?'dark':'light');
+}catch(e){document.documentElement.setAttribute('data-theme','dark')}})();
+</script>
+<style>
+:root{--bg:#0a1322;--bg2:#0e1a2e;--card:#111f38;--card2:#0d1930;--line:rgba(255,255,255,.10);--tx:#eaf0ff;--mut:#9fb0cc;--gold:#d4af37;--ok:#1fa97a;--bad:#e2484d}
+html[data-theme="light"]{--bg:#fdfcfb;--bg2:#f4f1ea;--card:#fff;--card2:#f7f5f0;--line:rgba(10,19,34,.12);--tx:#16233a;--mut:#5d6b82;--gold:#a9821c;--ok:#0f8a61;--bad:#c5353a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:"Cairo","Tajawal",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.7}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:linear-gradient(90deg,#0b1a3a,#12224a);border-bottom:2px solid var(--gold)}
+html[data-theme="light"] .bar{background:linear-gradient(90deg,#f7f3e6,#fff)}
+.bar a{color:var(--gold);text-decoration:none;font-weight:800;font-size:14px;border:1px solid rgba(212,175,55,.5);padding:6px 12px;border-radius:999px}
+.bar .t{font-weight:800;font-size:15px}
+.wrap{max-width:760px;margin:0 auto;padding:16px 14px 40px}
+h1{font-size:20px;margin:6px 0 4px}
+.lead{color:var(--mut);font-size:14px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}
+.concept{border-right:4px solid var(--gold)}
+.concept .k{color:var(--gold);font-weight:800;font-size:12px}
+.concept .n{font-weight:800;font-size:17px;margin:2px 0}
+.concept .i{color:var(--mut);font-size:13.5px}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+.chip{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;color:var(--mut)}
+.chip b{color:var(--tx)}
+.q{font-weight:700;font-size:16px;margin:0 0 12px}
+.opt{display:block;width:100%;text-align:right;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 9px;font:inherit;font-size:15px;cursor:pointer}
+.opt:hover{border-color:var(--gold)}
+.opt.ok{border-color:var(--ok);background:rgba(31,169,122,.14)}
+.opt.bad{border-color:var(--bad);background:rgba(226,72,77,.14)}
+.opt:disabled{cursor:default;opacity:.95}
+.fb{margin-top:6px;font-size:14px}
+.fb .h{font-weight:800;margin-bottom:6px}
+.fb.ok .h{color:var(--ok)}
+.fb.bad .h{color:var(--bad)}
+.steps{margin:8px 0 0;padding-inline-start:18px;color:var(--mut);font-size:13.5px}
+.btn{display:inline-block;background:var(--gold);color:#0b1a3a;border:0;border-radius:999px;padding:10px 18px;font:inherit;font-weight:800;font-size:14px;cursor:pointer;text-decoration:none;margin:6px 6px 0 0}
+.btn.ghost{background:transparent;color:var(--tx);border:1px solid var(--line)}
+.done{text-align:center;padding:8px 0}
+.done .big{font-size:34px}
+.small{color:var(--mut);font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<div class="bar"><span class="t">علمنا · تدريب مركّز</span><a href="/#/mistakes">رجوع لأخطائي</a></div>
+<div class="wrap" id="app"></div>
+<script src="./practice-data.js"></script>
+<script src="./practice.js"></script>
+</body>
+</html>
