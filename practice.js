@@ -1,5 +1,8 @@
 (function(){
   var MASTERY=2;
+  var ICO_EMPTY='<svg class="ico" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#d4af37" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-7"/><path d="M12 14c0-3.3 2.4-6 6-6.5-.4 3.9-2.7 6.3-6 6.5z"/><path d="M12 16c0-2.6-1.9-4.7-4.8-5.1.3 3.1 2.1 5 4.8 5.1z"/></svg>';
+  var ICO_DONE='<svg class="ico" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#d4af37" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.2" fill="#d4af37" stroke="none"/></svg>';
+
   var app=document.getElementById('app');
   function san(t){
     return String(t||'').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff<>"'`\\{}\[\]$%&=]/g,'').replace(/\s+/g,' ').slice(0,40).trim();
@@ -105,14 +108,14 @@
       'الأسئلة اللي غلطت فيها بس، وكل سؤال بيجيب الفكرة اللي وراه.</p>';
 
     if(!mapped.length){
-      app.innerHTML=head+'<div class="card done"><div class="big">🌱</div><p><b>مفيش أخطاء هنا لسه.</b></p><p class="small">'+
+      app.innerHTML=head+'<div class="card done"><div class="big">'+ICO_EMPTY+'</div><p><b>مفيش أخطاء هنا لسه.</b></p><p class="small">'+
         (scopeLesson?'حل أسئلة الدرس ده الأول، وأي غلطة هتظهر هنا كتدريب.':'حل أي اختبار أو درس، وأي غلطة هتظهر هنا كتدريب مركّز على الفكرة نفسها.')+
         '</p><a class="btn" href="/#/quizzes">روح للاختبارات</a><a class="btn ghost" href="/#/mistakes">أخطائي</a></div>';
       return;
     }
 
     if(!active && !current){
-      app.innerHTML=head+'<div class="card done"><div class="big">🎯</div><p><b>خلصت كل النقط اللي عندك أخطاء فيها.</b></p>'+
+      app.innerHTML=head+'<div class="card done"><div class="big">'+ICO_DONE+'</div><p><b>خلصت كل النقط اللي عندك أخطاء فيها.</b></p>'+
         '<p class="small">اتقنت '+masteredCount()+' نقطة. لو غلطت في حاجة جديدة هترجع هنا لوحدها.</p>'+
         '<a class="btn" href="/#/mistakes">أخطائي</a><a class="btn ghost" href="/#/quizzes">اختبار جديد</a></div>';
       return;
@@ -151,10 +154,10 @@
     });
     if(picked>-1){
       var right=(picked===view.correctAt);
-      out+='<div class="fb '+(right?'ok':'bad')+'"><div class="h">'+(right?'صح ✅':'غلط ❌ — الصح: '+esc(view.opts[view.correctAt]))+'</div>';
+      out+='<div class="fb '+(right?'ok':'bad')+'"><div class="h">'+(right?'إجابة صح':'إجابة غلط — الصح: '+esc(view.opts[view.correctAt]))+'</div>';
       if(current.s&&current.s.length){ out+='<ul class="steps">'+current.s.map(function(s){return '<li>'+esc(s)+'</li>'}).join('')+'</ul>' }
       out+='</div>';
-      if(st.m[active]){ out+='<p class="small">اتقنت النقطة دي 👌 هنروح للي بعدها.</p><button class="btn" id="go">النقطة اللي بعدها</button>' }
+      if(st.m[active]){ out+='<p class="small">اتقنت النقطة دي، هنروح للي بعدها.</p><button class="btn" id="go">النقطة اللي بعدها</button>' }
       else { out+='<button class="btn" id="go">السؤال اللي بعده</button>' }
       out+='<button class="btn ghost" id="skip">غيّر النقطة</button>';
     }
