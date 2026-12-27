@@ -1,3 +1,210 @@
+/* hz-save-guard v1 — base assets/index-738DrcTR.js (version.json v=1798011872295)
+   (1) visible Arabic state + automatic backoff retry for /api/register and /api/result,
+       with a confirmation only after the server actually answers 2xx;
+   (2) register coalescing: identical in-flight /api/register calls share one request,
+       and a recovered account is stored under the app's own key so a reload reuses it
+       instead of minting a second pid.
+   Local queue (hz-resq-v1) is kept as the backstop and is flushed after recovery. */
+(function () {
+  try {
+    var W = window;
+    if (W.__hzSaveGuard) return;
+    W.__hzSaveGuard = 1;
+
+    var RELAY = 'hz-relay.hshreif905.workers.dev';
+    var QUEUE_KEY = 'hz-resq-v1';
+    var ACCT_PREFIX = 'hz-acct-v1:';
+    var BACKOFF = [5000, 15000, 45000, 120000, 300000];
+    var MAX_TRIES = 6;
+
+    var origFetch = W.fetch.bind(W);
+    var inflight = {};
+
+    function normName(t, keep) {
+      var n = String(t || '')
+        .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff<>"'`\\{}\[\]$%&=]/g, '')
+        .replace(/\s+/g, ' ')
+        .slice(0, 40);
+      return keep ? n : n.trim();
+    }
+    function acctKey(name) { return ACCT_PREFIX + normName(name); }
+    function readAcct(name) {
+      try { var a = JSON.parse(localStorage.getItem(acctKey(name)) || 'null'); return a && a.uid && a.token ? a : null; }
+      catch (e) { return null; }
+    }
+    function writeAcct(name, a) {
+      try {
+        var old = JSON.parse(localStorage.getItem(acctKey(name)) || 'null') || {};
+        var v = { uid: a.uid, token: a.token, pid: a.pid };
+        if (old.pw) v.pw = 1;
+        if (old.g) v.g = 1;
+        localStorage.setItem(acctKey(name), JSON.stringify(v));
+      } catch (e) {}
+    }
+    function readQueue() {
+      try { var q = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); return Array.isArray(q) ? q : []; }
+      catch (e) { return []; }
+    }
+    function writeQueue(q) { try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q.slice(-40))); } catch (e) {} }
+
+    /* ---------- banner ---------- */
+    var bar = null, line1 = null, line2 = null, hideTimer = 0;
+    function build() {
+      if (bar) return true;
+      if (!document.body) return false;
+      bar = document.createElement('div');
+      bar.id = 'hz-save-guard';
+      bar.setAttribute('dir', 'rtl');
+      bar.setAttribute('role', 'status');
+      bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483647;padding:12px 16px 14px;' +
+        'font:600 15px/1.55 system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;text-align:center;' +
+        'color:#0b1020;background:#ffd166;box-shadow:0 -3px 16px rgba(0,0,0,.45);display:none;';
+      line1 = document.createElement('div');
+      line2 = document.createElement('div');
+      line2.style.cssText = 'font-weight:500;font-size:13px;opacity:.82;margin-top:3px';
+      bar.appendChild(line1);
+      bar.appendChild(line2);
+      document.body.appendChild(bar);
+      return true;
+    }
+    function show(a, b, bg, sticky) {
+      if (!build()) { document.addEventListener('DOMContentLoaded', function () { show(a, b, bg, sticky); }); return; }
+      if (hideTimer) { clearTimeout(hideTimer); hideTimer = 0; }
+      line1.textContent = a;
+      line2.textContent = b || '';
+      bar.style.background = bg || '#ffd166';
+      bar.style.display = 'block';
+      if (!sticky) hideTimer = setTimeout(function () { if (bar) bar.style.display = 'none'; }, 7000);
+    }
+    function saySaved() {
+      show('تم حفظ نتيجتك ✓', 'اتسجلت على المنصة', '#7ef0b2', false);
+    }
+    function sayGaveUp(what) {
+      show('لسه مش قادرين نحفظ ' + what + '.', 'نتيجتك محفوظة على الجهاز وهتترفع أول ما الاتصال يرجع — سيب الصفحة مفتوحة أو ارجع لها بعدين.', '#ff9b9b', true);
+    }
+
+    function dropFromQueue(body) {
+      if (!body) return;
+      var q = readQueue();
+      if (!q.length) return;
+      var kept = [];
+      for (var i = 0; i < q.length; i++) {
+        var s = '';
+        try { s = JSON.stringify(q[i].body); } catch (e) { s = ''; }
+        if (s !== body) kept.push(q[i]);
+      }
+      if (kept.length !== q.length) writeQueue(kept);
+    }
+
+    function baseOf(url) {
+      var i = url.indexOf('/api/');
+      return i > 0 ? url.slice(0, i) : ('https://' + RELAY);
+    }
+
+    /* ---------- recovery: registration ---------- */
+    function recoverRegister(name, base, attempt) {
+      attempt = attempt || 1;
+      if (attempt > MAX_TRIES) { sayGaveUp('نتيجتك'); return; }
+      show('المنصة مش قادرة تسجّل حسابك دلوقتي — بنعيد المحاولة…', 'محاولة ' + attempt + ' · استنى شوية ومتقفلش الصفحة', '#ffd166', true);
+      setTimeout(function () {
+        origFetch(base + '/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: name })
+        }).then(function (r) {
+          if (r.status === 403) {
+            show('حسابك موقوف على المنصة.', 'كلّم المعلم.', '#ff9b9b', true);
+            return;
+          }
+          if (r.status >= 200 && r.status < 300) {
+            return r.json().then(function (d) {
+              if (!d || !d.uid) return recoverRegister(name, base, attempt + 1);
+              var a = { uid: d.uid, token: d.token, pid: d.pid };
+              writeAcct(name, a);
+              return flushQueue(a, name, 1);
+            }).catch(function () { recoverRegister(name, base, attempt + 1); });
+          }
+          recoverRegister(name, base, attempt + 1);
+        }).catch(function () { recoverRegister(name, base, attempt + 1); });
+      }, BACKOFF[Math.min(attempt - 1, BACKOFF.length - 1)]);
+    }
+
+    /* ---------- recovery: flush the app's queue with a real account ---------- */
+    function flushQueue(acct, name, announce) {
+      var q = readQueue();
+      if (!q.length) {
+        if (announce) { show('تم تسجيل حسابك ✓', 'المنصة جاهزة — لو نتيجتك لسه مش ظاهرة، اقفل الصفحة وافتحها.', '#7ef0b2', false); }
+        return Promise.resolve();
+      }
+      var kept = [];
+      var chain = Promise.resolve();
+      for (var i = 0; i < q.length; i++) {
+        (function (item) {
+          chain = chain.then(function () {
+            return origFetch('https://' + RELAY + '/api/result', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-Uid': acct.uid, 'X-Token': acct.token },
+              body: JSON.stringify(item.body)
+            }).then(function (r) {
+              if (r.status >= 200 && r.status < 300) { saySaved(); } else { kept.push(item); }
+            }).catch(function () { kept.push(item); });
+          });
+        })(q[i]);
+      }
+      return chain.then(function () { writeQueue(kept); });
+    }
+
+    /* ---------- recovery: result ---------- */
+    function recoverResult(url, init, body, name, attempt) {
+      attempt = attempt || 1;
+      if (attempt > MAX_TRIES) { sayGaveUp('نتيجتك'); return; }
+      show('مش قادرين نحفظ نتيجتك دلوقتي — بنعيد المحاولة…', 'محاولة ' + attempt + ' · متقفلش الصفحة', '#ffd166', true);
+      var headers = (init && init.headers) || {};
+      setTimeout(function () {
+        origFetch(url, { method: 'POST', headers: headers, body: body }).then(function (r) {
+          if (r.status >= 200 && r.status < 300) { dropFromQueue(body); saySaved(); return; }
+          if (r.status === 401 || r.status === 403) {
+            show('مش قادرين نحفظ نتيجتك.', 'المنصة رافضة الحساب — سجّل دخولك تاني أو كلّم المعلم.', '#ff9b9b', true);
+            return;
+          }
+          recoverResult(url, init, body, name, attempt + 1);
+        }).catch(function () { recoverResult(url, init, body, name, attempt + 1); });
+      }, BACKOFF[Math.min(attempt - 1, BACKOFF.length - 1)]);
+    }
+
+    /* ---------- fetch wrapper ---------- */
+    W.fetch = function (input, init) {
+      var url = typeof input === 'string' ? input : (input && input.url) || '';
+      if (url.indexOf(RELAY) < 0) return origFetch(input, init);
+      var isReg = url.indexOf('/api/register') >= 0;
+      var isRes = url.indexOf('/api/result') >= 0;
+      if (!isReg && !isRes) return origFetch(input, init);
+
+      var body = init && typeof init.body === 'string' ? init.body : '';
+      var name = '';
+      if (body) { try { name = JSON.parse(body).name || ''; } catch (e) { name = ''; } }
+
+      if (isReg) {
+        var k = 'reg|' + body;
+        if (inflight[k]) return inflight[k].then(function (r) { return r.clone(); });
+        var p = origFetch(input, init).then(function (r) {
+          if (r.status >= 200 && r.status < 300) return r;
+          if (r.status === 429 || r.status === 0 || r.status >= 500) recoverRegister(name, baseOf(url), 1);
+          return r;
+        }).catch(function (e) { recoverRegister(name, baseOf(url), 1); throw e; });
+        inflight[k] = p;
+        p.then(function () { delete inflight[k]; }, function () { delete inflight[k]; });
+        return p.then(function (r) { return r.clone(); });
+      }
+
+      return origFetch(input, init).then(function (r) {
+        if (r.status >= 200 && r.status < 300) { dropFromQueue(body); saySaved(); return r; }
+        if (r.status === 429 || r.status === 0 || r.status >= 500) recoverResult(url, init, body, name, 1);
+        return r;
+      }).catch(function (e) { recoverResult(url, init, body, name, 1); throw e; });
+    };
+  } catch (e) {}
+})();
 function __arN(n,a,b,c,d){return n===1?a:n===2?b:n>=3&&n<=10?n+" "+c:n+" "+d}
 const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./index-BFdbxPgl.js","./vendor-B0qVR4-L.js","./chat-Du9EpNTw.js"])))=>i.map(i=>d[i]);
 var m1=Object.defineProperty,k1=Object.defineProperties;var w1=Object.getOwnPropertyDescriptors;var Fs=Object.getOwnPropertySymbols;var li=Object.prototype.hasOwnProperty,ii=Object.prototype.propertyIsEnumerable;var ni=(t,s,n)=>s in t?m1(t,s,{enumerable:!0,configurable:!0,writable:!0,value:n}):t[s]=n,W=(t,s)=>{for(var n in s||(s={}))li.call(s,n)&&ni(t,n,s[n]);if(Fs)for(var n of Fs(s))ii.call(s,n)&&ni(t,n,s[n]);return t},de=(t,s)=>k1(t,w1(s));var ai=(t,s)=>{var n={};for(var l in t)li.call(t,l)&&s.indexOf(l)<0&&(n[l]=t[l]);if(t!=null&&Fs)for(var l of Fs(t))s.indexOf(l)<0&&ii.call(t,l)&&(n[l]=t[l]);return n};import{r as te,a as xs,R as x}from"./vendor-B0qVR4-L.js";(function(){const s=document.createElement("link").relList;if(s&&s.supports&&s.supports("modulepreload"))return;for(const i of document.querySelectorAll('link[rel="modulepreload"]'))l(i);new MutationObserver(i=>{for(const a of i)if(a.type==="childList")for(const o of a.addedNodes)o.tagName==="LINK"&&o.rel==="modulepreload"&&l(o)}).observe(document,{childList:!0,subtree:!0});function n(i){const a={};return i.integrity&&(a.integrity=i.integrity),i.referrerPolicy&&(a.referrerPolicy=i.referrerPolicy),i.crossOrigin==="use-credentials"?a.credentials="include":i.crossOrigin==="anonymous"?a.credentials="omit":a.credentials="same-origin",a}function l(i){if(i.ep)return;i.ep=!0;const a=n(i);fetch(i.href,a)}})();var Ea={exports:{}},_n={};/**
